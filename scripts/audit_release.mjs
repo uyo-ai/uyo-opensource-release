@@ -164,6 +164,14 @@ function checkSkillFrontmatter(skillMdPath, relPath, expectedName, isRootSkill, 
         errors.push(`${relPath}: [${tag}] missing or invalid required frontmatter field "${field.key}"`);
       }
     }
+    const displayNameZh = extractYamlScalar(fm, 'display_name');
+    const displayNameEn = extractYamlScalar(fm, 'display_name_en');
+    if (displayNameZh.length > 60) {
+      errors.push(`${relPath}: [${tag}] display_name length (${displayNameZh.length}) exceeds 60 chars`);
+    }
+    if (displayNameEn.length > 60) {
+      errors.push(`${relPath}: [${tag}] display_name_en length (${displayNameEn.length}) exceeds 60 chars`);
+    }
     const zhEx = /^examples_zh:\n((?:  - .+(?:\n|$))+)/m.exec(fm);
     const enEx = /^examples_en:\n((?:  - .+(?:\n|$))+)/m.exec(fm);
     if (zhEx || enEx) {

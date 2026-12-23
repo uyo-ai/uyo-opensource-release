@@ -1,8 +1,8 @@
 ---
 name: uyo-opensource-release
 version: 1.1.0
-display_name: 高标准开源发布与多平台 Skills 治理规范（uyo）
-display_name_en: High-Bar Open-Source Release & Multi-Platform Skill Standard (uyo)
+display_name: 开源发布与多平台 Skills 治理规范（uyo）
+display_name_en: Open-Source & Multi-Platform Skill Release Spec (uyo)
 description: >-
   High-bar open-source repository release, governance, privacy audit, visual branding, CI/PR scaffolding,
   and selectable multi-platform Agent Skill compliance & packaging workflow (GitHub, skills.sh / Agent Skills,
@@ -11,8 +11,8 @@ description: >-
   Use when preparing any project or Agent Skill for open-source release, running pre-publish privacy/secret/link audits,
   generating README/CONTRIBUTING/SECURITY/PR templates/CI, or packaging platform-specific skill bundles
   (开源规范、GitHub 发布检查、多平台 Skills 规范、开源前隐私脱敏审查、PR模板、CI配置、README美化、Star趋势图、WorkBuddy/ClawHub/skills.sh 打包).
-description_zh: 高标准开源项目与多平台 Agent Skills 发布全流程规范（by uyo）。支持由用户按需勾选目标平台（GitHub / skills.sh / WorkBuddy / ClawHub / 通用 SkillHub），动态生成对应平台 Frontmatter 与打包产物，避免单一平台规范绑死，并内置零依赖隐私审计、断链检查与多平台校验脚本。
-description_en: End-to-end high-bar open-source release standard by uyo with selectable target platform profiles (GitHub, skills.sh / Agent Skills, WorkBuddy, ClawHub, generic SkillHubs). Dynamically generates only the chosen platforms' skill metadata and packages, backed by zero-dependency privacy, link, and schema auditors.
+description_zh: 高标准开源发布与多平台 Agent Skills 治理规范（by uyo）。按用户勾选的目标平台（GitHub / skills.sh / WorkBuddy / ClawHub / 通用 SkillHub）动态生成合规配置与发布包，内置零依赖隐私审计、断链检查与多平台校验脚本。
+description_en: High-bar open-source release & multi-platform Agent Skill standard by uyo. Lets users select target platforms (GitHub, skills.sh, WorkBuddy, ClawHub, SkillHubs) and runs zero-dependency privacy, link, and schema audits before packaging.
 author: uyo
 license: MIT
 examples_zh:

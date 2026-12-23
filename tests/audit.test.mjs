@@ -65,7 +65,7 @@ test('auditRepository catches broken links, leaked local paths, empty block desc
 name: demo-skill
 version: 1.0.0
 display_name: 示例
-display_name_en: Demo
+display_name_en: ${'A'.repeat(65)}
 description: >-
 description_zh: 示例描述
 description_en: Demo description
@@ -85,6 +85,7 @@ examples_en:
     assert.ok(res.errors.some((e) => e.includes('broken relative link')));
     assert.ok(res.errors.some((e) => e.includes('Hardcoded macOS/Linux home path')));
     assert.ok(res.errors.some((e) => e.includes('missing or too-short "description"')));
+    assert.ok(res.errors.some((e) => e.includes('display_name_en length (65) exceeds 60 chars')));
     assert.ok(res.errors.some((e) => e.includes('[workbuddy] examples_zh (2) and examples_en (1) counts must match')));
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });

@@ -56,6 +56,10 @@ def validate_frontmatter(fm: str, platform: str) -> None:
         for key in ("version:", "display_name:", "display_name_en:", "description_zh:", "description_en:", "author:"):
             if not re.search(rf"^{re.escape(key)}", fm, re.M):
                 raise SystemExit(f"[{platform}] SKILL.md missing required frontmatter field: {key}")
+        for key in ("display_name", "display_name_en"):
+            val = extract_yaml_scalar(fm, key)
+            if len(val) > 60:
+                raise SystemExit(f"[{platform}] {key} exceeds 60 chars ({len(val)})")
         zh_m = re.search(r"^examples_zh:\n((?:  - .+(?:\n|$))+)", fm, re.M)
         en_m = re.search(r"^examples_en:\n((?:  - .+(?:\n|$))+)", fm, re.M)
         if zh_m or en_m:
