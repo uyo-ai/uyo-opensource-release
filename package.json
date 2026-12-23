@@ -1,0 +1,35 @@
+{
+  "name": "uyo-opensource-release",
+  "version": "1.1.0",
+  "author": "uyo",
+  "private": true,
+  "type": "module",
+  "description": "High-bar open-source release & selectable multi-platform Agent Skill standard (GitHub, skills.sh, WorkBuddy, Tencent SkillHub, Claude.ai, ClawHub, Cindy, RedSkillHub) by uyo.",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/uyo-ai/uyo-opensource-release.git"
+  },
+  "homepage": "https://github.com/uyo-ai/uyo-opensource-release#readme",
+  "bugs": {
+    "url": "https://github.com/uyo-ai/uyo-opensource-release/issues"
+  },
+  "keywords": [
+    "agent-skills",
+    "skill-md",
+    "open-source",
+    "github-release",
+    "workbuddy",
+    "clawhub",
+    "claude-skills",
+    "privacy-audit",
+    "uyo"
+  ],
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "audit:self": "node scripts/audit_release.mjs . --platforms=github-oss,agentskills,workbuddy,tencent-skillhub,claude-skills,clawhub,cindy,redskillhub"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "license": "MIT"
+}
