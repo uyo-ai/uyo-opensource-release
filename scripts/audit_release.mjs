@@ -138,9 +138,29 @@ function checkSkillFrontmatter(skillMdPath, relPath, expectedName, isRootSkill, 
     }
   }
 
+  const metaMatch = /^metadata:\n((?:  .*(?:\n|$))+)/m.exec(fm);
+  const metaBlock = metaMatch ? metaMatch[1] : '';
+  const getField = (key) => {
+    const top = extractYamlScalar(fm, key);
+    if (top) return top;
+    const mBlock = new RegExp(`^  ${key}:\\s*[>|]-?\\n((?:    .+\\n?)+)`, 'm').exec(metaBlock);
+    if (mBlock) return mBlock[1].replace(/^    /gm, '').trim();
+    const mInline = new RegExp(`^  ${key}:\\s*(.+)$`, 'm').exec(metaBlock);
+    if (!mInline) return '';
+    const raw = mInline[1].trim();
+    return /^[>|]-?$/.test(raw) ? '' : raw.replace(/^["']|["']$/g, '');
+  };
+  const getListCount = (key) => {
+    const top = new RegExp(`^${key}:\\n((?:  - .+(?:\\n|$))+)`, 'm').exec(fm);
+    if (top) return top[1].trim().split('\n').length;
+    const nested = new RegExp(`^  ${key}:\\n((?:    - .+(?:\\n|$))+)`, 'm').exec(metaBlock);
+    if (nested) return nested[1].trim().split('\n').length;
+    return null;
+  };
+
   // ClawHub profile rules
   if (platformSet.has('clawhub')) {
-    if (!/^version:\s*\d+\.\d+\.\d+$/m.test(fm)) {
+    if (!/^\d+\.\d+\.\d+$/.test(getField('version'))) {
       errors.push(`${relPath}: [clawhub] missing semver "version" (e.g. 1.0.0)`);
     }
     if (!/^license:\s*\S+/m.test(fm) && !fs.existsSync(path.join(path.dirname(skillMdPath), 'LICENSE'))) {
@@ -149,36 +169,29 @@ function checkSkillFrontmatter(skillMdPath, relPath, expectedName, isRootSkill, 
   }
 
   // WorkBuddy / Tencent SkillHub Open Platform profile rules
+  // Accepts keys either at top-level OR inside metadata: (auto-promoted by pack_skill_zip.py --platform workbuddy)
   if (platformSet.has('workbuddy') || platformSet.has('tencent-skillhub')) {
     const tag = platformSet.has('workbuddy') ? 'workbuddy' : 'tencent-skillhub';
-    const wbRequired = [
-      { key: 'version', re: /^version:\s*\d+\.\d+\.\d+$/m },
-      { key: 'display_name', re: /^display_name:\s*.+/m },
-      { key: 'display_name_en', re: /^display_name_en:\s*.+/m },
-      { key: 'description_zh', re: /^description_zh:\s*.+/m },
-      { key: 'description_en', re: /^description_en:\s*.+/m },
-      { key: 'author', re: /^author:\s*\S+/m },
-    ];
-    for (const field of wbRequired) {
-      if (!field.re.test(fm)) {
-        errors.push(`${relPath}: [${tag}] missing or invalid required frontmatter field "${field.key}"`);
+    const wbRequired = ['version', 'display_name', 'display_name_en', 'description_zh', 'description_en', 'author'];
+    for (const key of wbRequired) {
+      const val = getField(key);
+      if (!val || (key === 'version' && !/^\d+\.\d+\.\d+$/.test(val))) {
+        errors.push(`${relPath}: [${tag}] missing or invalid required frontmatter field "${key}"`);
       }
     }
-    const displayNameZh = extractYamlScalar(fm, 'display_name');
-    const displayNameEn = extractYamlScalar(fm, 'display_name_en');
+    const displayNameZh = getField('display_name');
+    const displayNameEn = getField('display_name_en');
     if (displayNameZh.length > 60) {
       errors.push(`${relPath}: [${tag}] display_name length (${displayNameZh.length}) exceeds 60 chars`);
     }
     if (displayNameEn.length > 60) {
       errors.push(`${relPath}: [${tag}] display_name_en length (${displayNameEn.length}) exceeds 60 chars`);
     }
-    const zhEx = /^examples_zh:\n((?:  - .+(?:\n|$))+)/m.exec(fm);
-    const enEx = /^examples_en:\n((?:  - .+(?:\n|$))+)/m.exec(fm);
-    if (zhEx || enEx) {
-      const zhCount = zhEx ? zhEx[1].trim().split('\n').length : 0;
-      const enCount = enEx ? enEx[1].trim().split('\n').length : 0;
-      if (zhCount !== enCount) {
-        errors.push(`${relPath}: [${tag}] examples_zh (${zhCount}) and examples_en (${enCount}) counts must match`);
+    const zhCount = getListCount('examples_zh');
+    const enCount = getListCount('examples_en');
+    if (zhCount !== null || enCount !== null) {
+      if ((zhCount ?? 0) !== (enCount ?? 0)) {
+        errors.push(`${relPath}: [${tag}] examples_zh (${zhCount ?? 0}) and examples_en (${enCount ?? 0}) counts must match`);
       }
     } else {
       warnings.push(`${relPath}: [${tag}] consider adding equal-count examples_zh and examples_en`);

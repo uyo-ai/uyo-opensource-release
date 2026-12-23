@@ -4,6 +4,12 @@
 Places SKILL.md directly at the ZIP root and strips .git, .github, .DS_Store,
 __MACOSX, .pytest_cache, __pycache__, node_modules, dist, and tests.
 
+For WorkBuddy / Tencent SkillHub (--platform workbuddy | tencent-skillhub),
+if marketplace fields (version, display_name, display_name_en, description_zh,
+description_en, author, examples_zh, examples_en) live cleanly under `metadata:`
+in source SKILL.md (for ZCode / Claude Code / skills.sh compatibility), this
+packager automatically promotes them to top-level YAML inside the output ZIP.
+
 Usage:
   python3 scripts/pack_skill_zip.py <skill-dir> <output.zip> [--platform generic|agentskills|workbuddy|clawhub|redskillhub]
 """
@@ -19,19 +25,64 @@ from pathlib import Path
 EXCLUDE_DIRS = {".git", ".github", ".pytest_cache", "__pycache__", "node_modules", "dist", "tests", ".venv", "docs"}
 EXCLUDE_FILES = {".DS_Store", ".gitignore", "package.json", "package-lock.json"}
 VALID_PLATFORMS = ("generic", "agentskills", "workbuddy", "tencent-skillhub", "claude-skills", "clawhub", "cindy", "redskillhub")
+WB_SCALAR_KEYS = ("version", "display_name", "display_name_en", "description_zh", "description_en", "author")
+WB_LIST_KEYS = ("examples_zh", "examples_en")
 
 
-def extract_yaml_scalar(fm: str, key: str) -> str:
-    block = re.search(rf"^{re.escape(key)}:\s*[>|]-?\n((?:[ \t]+.+\n?)+)", fm, re.M)
+def extract_yaml_scalar(fm: str, key: str, indent: str = "") -> str:
+    block = re.search(rf"^{indent}{re.escape(key)}:\s*[>|]-?\n((?:{indent}[ \t]+.+\n?)+)", fm, re.M)
     if block:
-        return re.sub(r"^[ \t]+", "", block.group(1), flags=re.M).strip()
-    inline = re.search(rf"^{re.escape(key)}:\s*(.+)$", fm, re.M)
+        return re.sub(rf"^{indent}[ \t]+", "", block.group(1), flags=re.M).strip()
+    inline = re.search(rf"^{indent}{re.escape(key)}:\s*(.+)$", fm, re.M)
     if not inline:
         return ""
     raw = inline.group(1).strip()
     if re.match(r"^[>|]-?$", raw):
         return ""
     return raw.strip("\"'")
+
+
+def extract_yaml_list(fm: str, key: str, indent: str = "") -> list[str]:
+    m = re.search(rf"^{indent}{re.escape(key)}:\n((?:{indent}  - .+(?:\n|$))+)", fm, re.M)
+    if not m:
+        return []
+    return [line.strip()[2:].strip() for line in m.group(1).strip().splitlines()]
+
+
+def get_metadata_block(fm: str) -> str:
+    m = re.search(r"^metadata:\n((?:  .*(?:\n|$))+)", fm, re.M)
+    return m.group(1) if m else ""
+
+
+def promote_workbuddy_frontmatter(skill_text: str) -> tuple[str, str]:
+    """Promote WorkBuddy fields from metadata: to top-level YAML if missing at top-level."""
+    parts = skill_text.split("---", 2)
+    if len(parts) < 3:
+        raise SystemExit("SKILL.md missing YAML frontmatter")
+    fm = parts[1].strip("\n")
+    meta = get_metadata_block(fm)
+    additions: list[str] = []
+
+    for key in WB_SCALAR_KEYS:
+        if not extract_yaml_scalar(fm, key):
+            val = extract_yaml_scalar(meta, key, indent="  ")
+            if val:
+                additions.append(f"{key}: {val}")
+
+    for key in WB_LIST_KEYS:
+        if not extract_yaml_list(fm, key):
+            items = extract_yaml_list(meta, key, indent="  ")
+            if items:
+                additions.append(f"{key}:")
+                for item in items:
+                    quoted = item if (item.startswith('"') and item.endswith('"')) else f'"{item.replace(chr(34), chr(92) + chr(34))}"'
+                    additions.append(f"  - {quoted}")
+
+    if additions:
+        promoted_fm = fm + "\n" + "\n".join(additions)
+        promoted_text = f"---\n{promoted_fm}\n---{parts[2]}"
+        return promoted_text, promoted_fm
+    return skill_text, fm
 
 
 def validate_frontmatter(fm: str, platform: str) -> None:
@@ -49,24 +100,27 @@ def validate_frontmatter(fm: str, platform: str) -> None:
             raise SystemExit(f"[claude-skills] description exceeds 1024 chars ({len(desc_val)})")
 
     if platform == "clawhub":
-        if not re.search(r"^version:\s*\d+\.\d+\.\d+", fm, re.M):
+        meta = get_metadata_block(fm)
+        ver = extract_yaml_scalar(fm, "version") or extract_yaml_scalar(meta, "version", indent="  ")
+        if not re.match(r"^\d+\.\d+\.\d+$", ver):
             raise SystemExit("[clawhub] SKILL.md missing semver version (e.g. 1.0.0)")
 
     if platform in ("workbuddy", "tencent-skillhub"):
-        for key in ("version:", "display_name:", "display_name_en:", "description_zh:", "description_en:", "author:"):
-            if not re.search(rf"^{re.escape(key)}", fm, re.M):
-                raise SystemExit(f"[{platform}] SKILL.md missing required frontmatter field: {key}")
+        for key in WB_SCALAR_KEYS:
+            val = extract_yaml_scalar(fm, key)
+            if not val:
+                raise SystemExit(f"[{platform}] SKILL.md missing required frontmatter field: {key}:")
+        if not re.match(r"^\d+\.\d+\.\d+$", extract_yaml_scalar(fm, "version")):
+            raise SystemExit(f"[{platform}] version must be semver (e.g. 1.0.0)")
         for key in ("display_name", "display_name_en"):
             val = extract_yaml_scalar(fm, key)
             if len(val) > 60:
                 raise SystemExit(f"[{platform}] {key} exceeds 60 chars ({len(val)})")
-        zh_m = re.search(r"^examples_zh:\n((?:  - .+(?:\n|$))+)", fm, re.M)
-        en_m = re.search(r"^examples_en:\n((?:  - .+(?:\n|$))+)", fm, re.M)
-        if zh_m or en_m:
-            zh_n = len(zh_m.group(1).strip().splitlines()) if zh_m else 0
-            en_n = len(en_m.group(1).strip().splitlines()) if en_m else 0
-            if zh_n != en_n:
-                raise SystemExit(f"[{platform}] examples_zh ({zh_n}) and examples_en ({en_n}) counts must match")
+        zh_items = extract_yaml_list(fm, "examples_zh")
+        en_items = extract_yaml_list(fm, "examples_en")
+        if zh_items or en_items:
+            if len(zh_items) != len(en_items):
+                raise SystemExit(f"[{platform}] examples_zh ({len(zh_items)}) and examples_en ({len(en_items)}) counts must match")
 
 
 def pack_skill(skill_dir: Path, out_zip: Path, platform: str = "generic") -> dict:
@@ -74,10 +128,16 @@ def pack_skill(skill_dir: Path, out_zip: Path, platform: str = "generic") -> dic
     if not skill_md.is_file():
         raise SystemExit(f"Missing SKILL.md in {skill_dir}")
 
-    fm_parts = skill_md.read_text(encoding="utf-8").split("---", 2)
-    if len(fm_parts) < 3:
-        raise SystemExit("SKILL.md missing YAML frontmatter")
-    validate_frontmatter(fm_parts[1], platform)
+    raw_text = skill_md.read_text(encoding="utf-8")
+    if platform in ("workbuddy", "tencent-skillhub"):
+        packaged_skill_text, effective_fm = promote_workbuddy_frontmatter(raw_text)
+    else:
+        parts = raw_text.split("---", 2)
+        if len(parts) < 3:
+            raise SystemExit("SKILL.md missing YAML frontmatter")
+        packaged_skill_text, effective_fm = raw_text, parts[1]
+
+    validate_frontmatter(effective_fm, platform)
 
     out_zip.parent.mkdir(parents=True, exist_ok=True)
     added: list[str] = []
@@ -89,7 +149,10 @@ def pack_skill(skill_dir: Path, out_zip: Path, platform: str = "generic") -> dic
                     continue
                 full = Path(root) / fname
                 arc = full.relative_to(skill_dir).as_posix()
-                zf.write(full, arc)
+                if arc == "SKILL.md":
+                    zf.writestr(arc, packaged_skill_text.encode("utf-8"))
+                else:
+                    zf.write(full, arc)
                 added.append(arc)
 
     return {"zip": str(out_zip), "platform": platform, "bytes": out_zip.stat().st_size, "files": added}
