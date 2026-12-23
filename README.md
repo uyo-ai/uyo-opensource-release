@@ -14,10 +14,15 @@
 [![Agent Skills](https://img.shields.io/badge/Agent%20Skills-SKILL.md-FFB84D?style=flat-square)](https://skills.sh)
 [![CI](https://github.com/uyo-ai/uyo-opensource-release/actions/workflows/ci.yml/badge.svg)](https://github.com/uyo-ai/uyo-opensource-release/actions/workflows/ci.yml)
 [![GitHub Stars](https://img.shields.io/github/stars/uyo-ai/uyo-opensource-release?style=flat-square&color=FFB84D)](https://github.com/uyo-ai/uyo-opensource-release/stargazers)
+[![GitHub Forks](https://img.shields.io/github/forks/uyo-ai/uyo-opensource-release?style=flat-square)](https://github.com/uyo-ai/uyo-opensource-release/network/members)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-16a34a?style=flat-square)](./CONTRIBUTING.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue?style=flat-square)](./LICENSE)
 
 [English](./README.md) · [简体中文](./README.zh-CN.md) · [Contributing](./CONTRIBUTING.md) · [Security](./SECURITY.md)
+
+<br />
+
+<img src="./docs/assets/uyo-hero-banner.png" alt="uyo-opensource-release Hero Banner" width="100%" />
 
 </div>
 
